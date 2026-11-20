@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+scikit-learn
+python-multipart
+pillow
+numpy
+ultralytics

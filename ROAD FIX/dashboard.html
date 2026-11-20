@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>RoadFix AI - Authority Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8}header{background:#1f3a5f;color:#fff;padding:12px 20px}
+#map{height:320px}main{padding:14px}table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}th{background:#e8edf3}
+.High{color:#fff;background:#d32f2f;padding:2px 8px;border-radius:10px}.Medium{background:#f9a825;padding:2px 8px;border-radius:10px}
+.Low{background:#66bb6a;padding:2px 8px;border-radius:10px}.wrap{overflow-x:auto}</style></head><body>
+<header><b>RoadFix AI</b> &nbsp;|&nbsp; Authority Dashboard (repair priority list)</header><div id="map"></div>
+<main><div class="wrap"><table><thead><tr><th>#</th><th>Damage</th><th>Severity</th><th>Confidence</th><th>Reports</th><th>Authority</th><th>Est. repair</th><th>Location</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const map=L.map('map').setView([31.63,71.07],9);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+let layer=L.layerGroup().addTo(map);const col={High:'#d32f2f',Medium:'#f9a825',Low:'#66bb6a'};
+const NAMES={D40:'Pothole',pothole:'Pothole',D20:'Alligator crack',D10:'Transverse crack',D00:'Longitudinal crack'};
+async function load(){const d=await (await fetch('/api/clusters')).json();layer.clearLayers();const tb=document.getElementById('rows');tb.innerHTML='';
+d.forEach((c,i)=>{L.circleMarker([c.lat,c.lon],{radius:9,color:col[c.severity],fillOpacity:.8}).addTo(layer).bindPopup((NAMES[c.damage]||c.damage)+' - '+c.severity);
+const tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td>${NAMES[c.damage]||c.damage}</td><td><span class="${c.severity}">${c.severity} (${c.score})</span></td><td>${c.confidence}%</td><td>${c.n_reports}</td><td>${c.authority}</td><td>~${c.est_repair_days} days</td><td>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</td>
+<td><select>${['Pending','In progress','Fixed'].map(s=>`<option ${s==c.status?'selected':''}>${s}</option>`).join('')}</select></td>`;
+tr.querySelector('select').onchange=async e=>{await fetch('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:c.ids,status:e.target.value})});load()};tb.appendChild(tr)});
+if(d.length)map.setView([d[0].lat,d[0].lon],12)}
+load();setInterval(load,10000);
+</script></body></html>
